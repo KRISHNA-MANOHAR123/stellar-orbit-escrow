@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OrbitEscrow — Interactive 3D Experience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg:#090b0f; --panel:rgba(15,18,24,0.82); --border:#232832;
+    --text:#ece9e2; --muted:#8b929e; --accent:#5b9499; --accent2:#c29552;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--text); font-family:'Satoshi',system-ui,sans-serif; overflow-x:hidden; }
+  #bg-canvas { position:fixed; inset:0; width:100vw; height:100vh; z-index:0; display:block; }
+  .grain { position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.03; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .ui { position:relative; z-index:2; pointer-events:none; }
+  .ui a, .ui button, .ui input, .ui select, .interactive { pointer-events:auto; }
+  nav { display:flex; justify-content:space-between; align-items:center; padding:22px 40px; border-bottom:1px solid rgba(255,255,255,0.08); backdrop-filter:blur(10px); background:rgba(9,11,15,0.45); flex-wrap:wrap; gap:12px; }
+  .brand { font-family:'Bricolage Grotesque',sans-serif; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--text); display:flex; align-items:center; gap:10px; }
+  .dot { width:8px; height:8px; background:var(--accent); display:inline-block; }
+  .nav-links { display:flex; gap:10px; flex-wrap:wrap; }
+  .btn, .btn-solid { padding:9px 16px; border:1px solid var(--border); background:var(--panel); color:var(--text); text-decoration:none; font-family:'Bricolage Grotesque',sans-serif; font-size:11px; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; transition:border-color .22s cubic-bezier(.22,1,.36,1), color .22s cubic-bezier(.22,1,.36,1); }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-solid { background:var(--accent); color:#090b0f; border-color:var(--accent); font-weight:600; }
+  .btn-solid:hover { opacity:.9; }
+  .hero { min-height:84vh; display:flex; flex-direction:column; justify-content:space-between; padding:64px 40px 44px; max-width:1320px; margin:0 auto; }
+  .eyebrow { font-family:'Bricolage Grotesque',sans-serif; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); margin-bottom:14px; }
+  h1 { font-family:'Instrument Serif',Georgia,serif; font-weight:400; font-size:clamp(54px,8.5vw,118px); line-height:0.92; letter-spacing:-0.025em; max-width:12ch; }
+  .lead { margin-top:20px; max-width:52ch; font-size:17px; line-height:1.55; color:#d4d2cc; }
+  .hero-cta { margin-top:26px; display:flex; gap:10px; flex-wrap:wrap; }
+  .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); border:1px solid var(--border); background:var(--panel); backdrop-filter:blur(14px); max-width:780px; margin-top:44px; }
+  .m-item { padding:16px 20px; border-right:1px solid var(--border); }
+  .m-item span { display:block; font-family:'Bricolage Grotesque',sans-serif; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .m-item strong { display:block; font-family:'Bricolage Grotesque',sans-serif; font-size:15px; font-weight:500; margin-top:5px; font-variant-numeric:tabular-nums; }
+  section.band { max-width:1320px; margin:0 auto; padding:24px 40px 56px; }
+  .glass { border:1px solid var(--border); background:var(--panel); backdrop-filter:blur(16px); padding:28px; }
+  .sec-kicker { font-family:'Bricolage Grotesque',sans-serif; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:18px; }
+  .controls-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; }
+  label { display:flex; flex-direction:column; gap:7px; font-family:'Bricolage Grotesque',sans-serif; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  label span { color:var(--accent); font-variant-numeric:tabular-nums; }
+  input[type=text], select { background:#090b0f; color:var(--text); border:1px solid var(--border); padding:9px 11px; font-family:'Bricolage Grotesque',sans-serif; font-size:13px; }
+  input[type=range] { accent-color:var(--accent); cursor:pointer; }
+  .readout-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1px; background:var(--border); border:1px solid var(--border); margin-top:20px; }
+  .readout-row > div { background:#0b0e13; padding:14px 16px; }
+  .readout-row span { display:block; font-family:'Bricolage Grotesque',sans-serif; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .readout-row strong { display:block; font-family:'Bricolage Grotesque',sans-serif; font-size:16px; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .contact-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; align-items:center; }
+  @media(max-width:760px){ nav,.hero,section.band{padding-left:20px;padding-right:20px;} .contact-grid{grid-template-columns:1fr;} .m-item{border-right:none;border-bottom:1px solid var(--border);} }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+  footer { border-top:1px solid var(--border); padding:22px 40px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-family:'Bricolage Grotesque',sans-serif; font-size:11px; color:var(--muted); background:rgba(9,11,15,0.75); }
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="grain"></div>
+<div class="ui">
+  <nav>
+    <div class="brand"><span class="dot"></span>OrbitEscrow</div>
+    <div class="nav-links">
+      <a class="btn" href="#workbench">3D Workbench</a>
+      <a class="btn" href="#contact">Contact</a>
+      <a class="btn" href="./presentation.html">Pitch Deck</a>
+      <a class="btn-solid" href="https://github.com/KRISHNA-MANOHAR123/stellar-orbit-escrow" target="_blank" rel="noreferrer">GitHub Repo</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Orbital Vault Ledger · Interactive 3D Soroban Gyroscope</div>
+      <h1>OrbitEscrow</h1>
+      <p class="lead">Milestone-gated Stellar Soroban escrow using real token::Client transfers, single-init protection, checked arithmetic, and browser-local SHA-256 proof-of-delivery verification.</p>
+      <div class="hero-cta">
+        <a class="btn-solid" href="#workbench">Launch Interactive Console</a>
+        <a class="btn" href="https://dorahacks.io/hackathon/stellar-hacks-full-orbit" target="_blank" rel="noreferrer">Hackathon Page</a>
+        <a class="btn" href="./presentation.html">View Pitch Deck</a>
+      </div>
+    </div>
+    <div class="metrics"><div class="m-item"><span>Contract</span><strong>Rust · soroban-sdk 22</strong></div><div class="m-item"><span>Happy-Path Fee</span><strong>0.00%</strong></div><div class="m-item"><span>Dispute Cap</span><strong>≤ 500 bps</strong></div></div>
+  </header>
+
+  <section class="band" id="workbench">
+    <div class="glass interactive">
+      <div class="sec-kicker">Local SHA-256 Deliverable Verifier & Vault State (Drives 3D Vault Rings)</div>
+      
+      <div class="controls-grid">
+        <label>Role<select id="role"><option>Sponsor</option><option>Builder</option><option>Arbiter</option></select></label>
+        <label>Vault State<select id="vst"><option value="FUNDED">FUNDED</option><option value="SUBMITTED">SUBMITTED</option><option value="RELEASED">RELEASED</option><option value="DISPUTED">DISPUTED</option></select></label>
+        <label>Hash Any File Locally<input type="file" id="fhash"></label>
+        <label>Arbiter Fee (Dispute Only)<input type="range" id="afee" min="0" max="500" step="25" value="100"><span id="afeev">1.00%</span></label>
+      </div>
+      <div class="readout-row" id="readout"></div>
+    </div>
+  </section>
+
+  <section class="band" id="contact">
+    <div class="glass interactive contact-grid">
+      <div>
+        <div class="sec-kicker" style="border:none;padding:0;margin-bottom:8px;">Builder & Contact</div>
+        <h2 style="font-family:'Instrument Serif',serif;font-weight:400;font-size:40px;line-height:1;">Krishna Manohar</h2>
+        <p style="color:var(--muted);margin-top:8px;font-size:14px;">Built for Stellar Hacks: Full Orbit · DoraHacks. Drag anywhere on the canvas to orbit the 3D scene. Reach out for collaboration, judging questions, or technical walkthroughs.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-family:'Bricolage Grotesque',sans-serif;font-size:13px;">
+        <a class="btn" href="mailto:krishnamanohar5708@gmail.com">krishnamanohar5708@gmail.com</a>
+        <a class="btn" href="https://github.com/KRISHNA-MANOHAR123/stellar-orbit-escrow" target="_blank" rel="noreferrer">github.com/KRISHNA-MANOHAR123/stellar-orbit-escrow</a>
+        <a class="btn" href="https://github.com/KRISHNA-MANOHAR123" target="_blank" rel="noreferrer">All Projects on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>OrbitEscrow · Stellar Hacks: Full Orbit · DoraHacks</span>
+    <span>Interactive WebGL 3D · Drag to Orbit · Honesty-First Simulation</span>
+  </footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const canvas = document.getElementById('bg-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x090b0f);
+scene.fog = new THREE.FogExp2(0x090b0f, 0.045);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(4.8, 3.2, 7.6);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.enableZoom = false;
+controls.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+controls.autoRotateSpeed = 0.55;
+
+scene.add(new THREE.AmbientLight(0xdce6f2, 0.55));
+const key = new THREE.DirectionalLight(0x5b9499, 2.6);
+key.position.set(6, 8, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xc29552, 1.8);
+rim.position.set(-6, 3, -5);
+scene.add(rim);
+
+const group = new THREE.Group();
+group.position.x = 1.9;
+scene.add(group);
+
+const accentMat = new THREE.MeshStandardMaterial({ color: 0x5b9499, metalness: 0.55, roughness: 0.28, wireframe: true });
+const solidMat = new THREE.MeshStandardMaterial({ color: 0x161b24, metalness: 0.72, roughness: 0.25 });
+const accent2Mat = new THREE.MeshStandardMaterial({ color: 0xc29552, metalness: 0.65, roughness: 0.24, emissive: 0xc29552, emissiveIntensity: 0.25 });
+
+const kind = 'gyro';
+let dynamicMeshes = [];
+
+if (kind === 'terrain' || kind === 'field' || kind === 'ribbon') {
+  const geo = new THREE.PlaneGeometry(8.5, 8.5, 38, 38);
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, accentMat);
+  group.add(mesh);
+  dynamicMeshes.push(mesh);
+} else if (kind === 'gyro') {
+  const r1 = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.08, 16, 100), accentMat);
+  const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.06, 16, 80), accent2Mat);
+  const r3 = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.05, 16, 64), solidMat);
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), accent2Mat);
+  group.add(r1, r2, r3, core);
+  dynamicMeshes.push(r1, r2, r3, core);
+} else if (kind === 'city') {
+  const wards = 8;
+  for (let i = 0; i < wards; i++) {
+    const angle = (i / wards) * Math.PI * 2;
+    const h = 0.8 + (i % 4) * 0.65;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.75, h, 0.75), i % 3 === 0 ? accent2Mat : solidMat);
+    const wire = new THREE.LineSegments(new THREE.EdgesGeometry(bar.geometry), new THREE.LineBasicMaterial({ color: 0x5b9499 }));
+    bar.add(wire);
+    bar.position.set(Math.cos(angle) * 2.2, h / 2 - 0.8, Math.sin(angle) * 2.2);
+    group.add(bar);
+    dynamicMeshes.push(bar);
+  }
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.14, 48), solidMat);
+  base.position.y = -0.88;
+  group.add(base);
+} else if (kind === 'solar') {
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 2.0), solidMat);
+  plate.rotation.x = 0.45;
+  plate.position.set(-0.9, 0.4, 0);
+  const pWire = new THREE.LineSegments(new THREE.EdgesGeometry(plate.geometry), new THREE.LineBasicMaterial({ color: 0xc29552 }));
+  plate.add(pWire);
+  const batFrame = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 2.8, 28, 1, true), accentMat);
+  batFrame.position.set(1.9, 0.1, 0);
+  const batFill = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 1.8, 28), accent2Mat);
+  batFill.position.set(1.9, -0.3, 0);
+  group.add(plate, batFrame, batFill);
+  dynamicMeshes.push(plate, batFill);
+} else if (kind === 'plates') {
+  for (let i = 0; i < 4; i++) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 2.2), i % 2 === 0 ? solidMat : accentMat);
+    p.position.y = (i - 1.5) * 0.85;
+    group.add(p);
+    dynamicMeshes.push(p);
+  }
+} else if (kind === 'helix') {
+  const pts = [];
+  for (let i = 0; i < 90; i++) {
+    const t = i / 90;
+    const a = t * Math.PI * 6;
+    pts.push(new THREE.Vector3(Math.cos(a) * 1.35, (t - 0.5) * 3.8, Math.sin(a) * 1.35));
+  }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.08, 12, false), accentMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.04, 12, 90), accent2Mat);
+  group.add(tube, ring);
+  dynamicMeshes.push(tube, ring);
+} else {
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), accentMat);
+  group.add(core);
+  dynamicMeshes.push(core);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), i % 3 === 0 ? accent2Mat : solidMat);
+    orb.position.set(Math.cos(a) * 2.3, Math.sin(a * 2) * 0.7, Math.sin(a) * 2.3);
+    group.add(orb);
+    dynamicMeshes.push(orb);
+  }
+}
+
+// Ambient drifting particles
+const pCount = 220;
+const pPos = new Float32Array(pCount * 3);
+for (let i = 0; i < pCount * 3; i++) pPos[i] = (Math.random() - 0.5) * 18;
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x5b9499, size: 0.045, transparent: true, opacity: 0.55 }));
+scene.add(particles);
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime() * (window.__sceneSpeed || 1);
+  const amp = window.__sceneAmp || 1;
+  particles.rotation.y = t * 0.03;
+
+  if (kind === 'terrain' || kind === 'field' || kind === 'ribbon') {
+    const pos = dynamicMeshes[0].geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      pos.setY(i, (Math.sin(x * 0.8 + t) * 0.42 + Math.cos(z * 0.75 + t * 0.7) * 0.35) * amp - 0.7);
+    }
+    pos.needsUpdate = true;
+    dynamicMeshes[0].material.color.setHex(window.__sceneAlert ? 0xb5614a : 0x5b9499);
+  } else if (kind === 'gyro') {
+    dynamicMeshes[0].rotation.x = t * 0.35;
+    dynamicMeshes[1].rotation.y = -t * 0.5;
+    dynamicMeshes[2].rotation.z = t * 0.4;
+    dynamicMeshes[3].rotation.y = t * 0.9;
+    dynamicMeshes[3].material.color.setHex(window.__vaultState === 'DISPUTED' ? 0xb55858 : window.__vaultState === 'RELEASED' ? 0x5b9499 : 0xc29552);
+  } else if (kind === 'city') {
+    dynamicMeshes.forEach((b, i) => {
+      const s = 1 + Math.sin(t * 1.4 + i) * 0.14;
+      b.scale.y = s;
+    });
+  } else if (kind === 'solar') {
+    const fill = Math.max(0.1, window.__batteryFill || 0.65);
+    dynamicMeshes[1].scale.y = fill;
+    dynamicMeshes[0].rotation.z = Math.sin(t * 0.4) * 0.08;
+  } else if (kind === 'plates') {
+    const gap = window.__plateGap || 0.85;
+    dynamicMeshes.forEach((p, i) => { p.position.y = (i - 1.5) * gap + Math.sin(t + i) * 0.06; });
+  } else {
+    group.rotation.y = t * 0.25;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+<script>
+
+      let digest='Drop a file to hash locally';
+      async function hashFile(f){
+        if(!f)return;
+        const buf=await f.arrayBuffer();
+        const d=await crypto.subtle.digest('SHA-256',buf);
+        digest=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,22)+'…';
+        updateWidget();
+      }
+      function updateWidget(){
+        const st=document.getElementById('vst').value, bps=+document.getElementById('afee').value;
+        document.getElementById('afeev').textContent=(bps/100).toFixed(2)+'%';
+        window.__vaultState = st;
+        const col=st==='DISPUTED'?'#b55858':st==='RELEASED'?'#5b9499':'#c29552';
+        document.getElementById('readout').innerHTML =
+          `<div><span>Vault State</span><strong style="color:${col}">${st}</strong></div>`+
+          `<div><span>Network Mode</span><strong>Sandbox (Not Deployed)</strong></div>`+
+          `<div><span>SHA-256 Digest</span><strong>${digest}</strong></div>`+
+          `<div><span>Dispute Fee on $10k</span><strong>$${((10000*bps)/10000).toFixed(0)}</strong></div>`;
+      }
+      document.getElementById('fhash').addEventListener('change',e=>hashFile(e.target.files[0]));
+      ['role','vst','afee'].forEach(id=>document.getElementById(id).addEventListener('input',updateWidget));
+      updateWidget();
+</script>
+</body>
+</html>
