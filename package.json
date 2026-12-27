@@ -1,11 +1,25 @@
 {
   "name": "stellar-orbit-escrow",
-  "version": "1.0.0",
-  "description": "Programmable milestone escrow & dispute vault for Stellar Soroban",
-  "main": "server.js",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stellar Soroban milestone escrow, local SHA-256 deliverable-proof vault & dispute arbiter",
   "scripts": {
-    "start": "node server.js"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server.js",
+    "test": "node --test tests/*.test.mjs"
   },
-  "author": "KRISHNA-MANOHAR123",
-  "license": "MIT"
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
 }
