@@ -1,108 +1,90 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OrbitEscrow — Pitch Deck</title>
-<style>
-  :root { --bg: #0b0f19; --card: #121826; --text: #f3f4f6; --muted: #9ca3af; --accent: #38bdf8; --accent2: #a5f3fc; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
-  .deck { width: 100%; max-width: 1040px; aspect-ratio: 16/9; position: relative; }
-  .slide { display: none; width: 100%; height: 100%; background: linear-gradient(145deg, #111827 0%, #0b0f19 100%); border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 48px 56px; flex-direction: column; justify-content: space-between; box-shadow: 0 25px 60px rgba(0,0,0,0.45); }
-  .slide.active { display: flex; }
-  .slide-meta { display: flex; justify-content: space-between; color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-  .slide h1 { font-size: clamp(28px, 3.6vw, 44px); line-height: 1.15; margin-top: 14px; background: linear-gradient(90deg, #fff, var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .slide-body { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 32px; align-items: center; margin: auto 0; }
-  ul { list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 18px; line-height: 1.5; color: #e5e7eb; }
-  li { padding-left: 22px; position: relative; }
-  li::before { content: '▸'; color: var(--accent); position: absolute; left: 0; font-weight: 700; }
-  .highlight-box { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-left: 4px solid var(--accent); border-radius: 12px; padding: 24px; font-size: 16px; line-height: 1.55; color: #d1d5db; }
-  .slide-footer { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; }
-  .controls { margin-top: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
-  button, a.btn { background: #1f2937; color: #fff; border: 1px solid rgba(255,255,255,0.15); padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
-  button:hover, a.btn:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); color: #090d16; border-color: transparent; }
-  @media print {
-    body { background: #fff; color: #111; padding: 0; }
-    .controls { display: none; }
-    .deck { max-width: none; aspect-ratio: auto; }
-    .slide { display: flex !important; page-break-after: always; border-radius: 0; box-shadow: none; height: 100vh; background: #0f172a; color: #f8fafc; }
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrbitEscrow — Presentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0a0d10; --panel:#10151b; --border:#212a33; --text:#ebe8e1; --muted:#85919e; --accent:#5b9499; --warn:#c29552; --crimson:#b55858; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:'Satoshi',system-ui,sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+    .deck { width:100%; max-width:1080px; aspect-ratio:16/9; }
+    .slide { display:none; width:100%; height:100%; background:var(--panel); border:1px solid var(--border); padding:52px 60px; flex-direction:column; justify-content:space-between; }
+    .slide.active { display:flex; }
+    .meta { display:flex; justify-content:space-between; font-family:'Bricolage Grotesque',sans-serif; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-variant-numeric:tabular-nums; }
+    h1 { font-family:'Instrument Serif',Georgia,serif; font-weight:400; font-size:clamp(38px,5vw,64px); line-height:1.02; letter-spacing:-0.015em; margin-top:12px; color:var(--text); }
+    .body { display:grid; grid-template-columns:1.35fr 0.85fr; gap:40px; align-items:center; margin:auto 0; }
+    ul { list-style:none; display:flex; flex-direction:column; gap:14px; font-size:18px; line-height:1.45; color:var(--text); }
+    li { padding-left:20px; position:relative; }
+    li::before { content:'—'; position:absolute; left:0; color:var(--muted); }
+    .note { border-left:2px solid var(--accent); padding:18px 22px; background:var(--bg); border-top:1px solid var(--border); border-right:1px solid var(--border); border-bottom:1px solid var(--border); font-size:15px; line-height:1.55; color:var(--muted); }
+    .note strong { color:var(--text); }
+    .foot { display:flex; justify-content:space-between; font-family:'Bricolage Grotesque',sans-serif; font-size:12px; color:var(--muted); border-top:1px solid var(--border); padding-top:14px; }
+    .bar { margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; }
+    button, a.btn { background:var(--panel); color:var(--text); border:1px solid var(--border); padding:9px 16px; font-family:'Bricolage Grotesque',sans-serif; font-size:12px; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; text-decoration:none; }
+    button:hover, a.btn:hover { border-color:var(--accent); color:var(--accent); }
+    @media print {
+      body { padding:0; background:var(--bg); }
+      .bar { display:none; }
+      .deck { max-width:none; aspect-ratio:auto; }
+      .slide { display:flex !important; page-break-after:always; height:100vh; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+  </style>
 </head>
 <body>
   <div class="deck">
-        <section class="slide active" data-idx="1">
-          <div class="slide-meta"><span>OVERVIEW</span><span>01 / 06</span></div>
-          <h1>OrbitEscrow on Stellar</h1>
-          <div class="slide-body">
-            <ul><li>Programmable milestone escrow for global grants & teams</li><li>Built for Stellar Hacks: Full Orbit (DoraHacks)</li><li>Includes Soroban Rust contract + live workbench</li></ul>
-            <div class="highlight-box"><strong>Mission:</strong> Make trustless cross-border milestone payouts feel effortless.</div>
-          </div>
-          <div class="slide-footer"><span>OrbitEscrow · Stellar Hacks: Full Orbit</span><span>KRISHNA-MANOHAR123</span></div>
-        </section>
-        <section class="slide" data-idx="2">
-          <div class="slide-meta"><span>THE PROBLEM</span><span>02 / 06</span></div>
-          <h1>Broken Cross-Border Payouts</h1>
-          <div class="slide-body">
-            <ul><li>Upfront payments expose sponsors to delivery risk</li><li>Post-completion invoices expose builders to non-payment</li><li>Traditional escrow takes 3–6% fees and days to settle</li></ul>
-            <div class="highlight-box"><strong>Opportunity:</strong> Stellar settles in ~5 seconds for fractions of a cent.</div>
-          </div>
-          <div class="slide-footer"><span>OrbitEscrow · Stellar Hacks: Full Orbit</span><span>KRISHNA-MANOHAR123</span></div>
-        </section>
-        <section class="slide" data-idx="3">
-          <div class="slide-meta"><span>SOLUTION</span><span>03 / 06</span></div>
-          <h1>Milestone-Gated Soroban Vaults</h1>
-          <div class="slide-body">
-            <ul><li>Funds lock per milestone in a deterministic contract</li><li>Builder submits deliverable hash; sponsor approves or disputes</li><li>Timeout guard auto-refunds stalled vaults safely</li></ul>
-            <div class="highlight-box"><strong>Bonus:</strong> Built-in arbiter role resolves disputes transparently on-chain.</div>
-          </div>
-          <div class="slide-footer"><span>OrbitEscrow · Stellar Hacks: Full Orbit</span><span>KRISHNA-MANOHAR123</span></div>
-        </section>
-        <section class="slide" data-idx="4">
-          <div class="slide-meta"><span>SMART CONTRACT</span><span>04 / 06</span></div>
-          <h1>Soroban Rust Architecture</h1>
-          <div class="slide-body">
-            <ul><li>Strict state transitions prevent double-release attacks</li><li>Event emissions index every fund, approve, and refund call</li><li>Included at <code>contracts/orbit_escrow.rs</code></li></ul>
-            <div class="highlight-box"><strong>Security:</strong> Explicit <code>require_auth()</code> checks on every privileged method.</div>
-          </div>
-          <div class="slide-footer"><span>OrbitEscrow · Stellar Hacks: Full Orbit</span><span>KRISHNA-MANOHAR123</span></div>
-        </section>
-        <section class="slide" data-idx="5">
-          <div class="slide-meta"><span>LIVE DEMO</span><span>05 / 06</span></div>
-          <h1>Interactive Escrow Workbench</h1>
-          <div class="slide-body">
-            <ul><li>Test creating vaults, funding XLM/USDC, and releasing milestones</li><li>Trigger a dispute flow and inspect live ledger audit events</li><li>Inspect serialized invocation payloads in real time</li></ul>
-            <div class="highlight-box"><strong>URL:</strong> Interactive demo hosted live on GitHub Pages.</div>
-          </div>
-          <div class="slide-footer"><span>OrbitEscrow · Stellar Hacks: Full Orbit</span><span>KRISHNA-MANOHAR123</span></div>
-        </section>
-        <section class="slide" data-idx="6">
-          <div class="slide-meta"><span>NEXT STEPS</span><span>06 / 06</span></div>
-          <h1>Path to Mainnet</h1>
-          <div class="slide-body">
-            <ul><li>Deploy to Stellar Testnet via Soroban CLI</li><li>Add Freighter wallet signing & USDC trustline checks</li><li>Multi-sig arbiter quorum for enterprise grants</li></ul>
-            <div class="highlight-box"><strong>Thank You:</strong> Inspect repo at KRISHNA-MANOHAR123/stellar-orbit-escrow.</div>
-          </div>
-          <div class="slide-footer"><span>OrbitEscrow · Stellar Hacks: Full Orbit</span><span>KRISHNA-MANOHAR123</span></div>
-        </section></div>
-  <div class="controls">
-    <button onclick="go(-1)">← Previous</button>
-    <span id="counter" style="color:#9ca3af;font-size:14px;">Slide 1 / 6</span>
-    <button class="primary" onclick="go(1)">Next →</button>
-    <button onclick="window.print()">Export PDF</button>
-    <a class="btn" href="./index.html">Open Live Demo</a>
+  <section class="slide active">
+    <div class="meta"><span>01 · OVERVIEW</span><span class="num">01 / 04</span></div>
+    <h1>OrbitEscrow on Soroban</h1>
+    <div class="body">
+      <ul><li>Programmable milestone escrow & deliverable-proof vault</li><li>Stellar Hacks: Full Orbit (DoraHacks)</li><li>Rust smart contract + React/TS workbench</li></ul>
+      <div class="note"><strong>Promise:</strong> Zero-fee happy-path releases backed by SHA-256 proofs.</div>
+    </div>
+    <div class="foot"><span>OrbitEscrow · Orbital Vault Ledger</span><span>Stellar Hacks: Full Orbit (DoraHacks)</span></div>
+  </section>
+  <section class="slide">
+    <div class="meta"><span>02 · PROOF ENGINE</span><span class="num">02 / 04</span></div>
+    <h1>Local SHA-256 Verification</h1>
+    <div class="body">
+      <ul><li>Builder commits deliverable hash on-chain</li><li>Sponsor drops received file locally in browser</li><li>Byte-for-byte match gate before releasing funds</li></ul>
+      <div class="note"><strong>Privacy:</strong> Files never leave the user's browser.</div>
+    </div>
+    <div class="foot"><span>OrbitEscrow · Orbital Vault Ledger</span><span>Stellar Hacks: Full Orbit (DoraHacks)</span></div>
+  </section>
+  <section class="slide">
+    <div class="meta"><span>03 · ECONOMICS</span><span class="num">03 / 04</span></div>
+    <h1>Delegated Dispute Vault</h1>
+    <div class="body">
+      <ul><li>0% fee on normal milestone approvals</li><li>1.0% (100 bps) fee only if arbiter resolves dispute</li><li>14-day timelock auto-refund guard for stalled vaults</li></ul>
+      <div class="note"><strong>Safety:</strong> Checked arithmetic & state-before-transfer pattern.</div>
+    </div>
+    <div class="foot"><span>OrbitEscrow · Orbital Vault Ledger</span><span>Stellar Hacks: Full Orbit (DoraHacks)</span></div>
+  </section>
+  <section class="slide">
+    <div class="meta"><span>04 · DEPLOYMENT</span><span class="num">04 / 04</span></div>
+    <h1>Testnet Ready</h1>
+    <div class="body">
+      <ul><li><code>stellar contract build</code> & Testnet deploy guide in README</li><li>Freighter signing with honest read-only sandbox fallback</li><li>Clickable Stellar Expert links + decoded XDR viewer</li></ul>
+      <div class="note"><strong>Contract:</strong> <code>contracts/orbit_escrow.rs</code></div>
+    </div>
+    <div class="foot"><span>OrbitEscrow · Orbital Vault Ledger</span><span>Stellar Hacks: Full Orbit (DoraHacks)</span></div>
+  </section></div>
+  <div class="bar">
+    <button onclick="go(-1)">Prev</button>
+    <span id="cnt" style="font-family:'Bricolage Grotesque',sans-serif;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;">1 / 4</span>
+    <button onclick="go(1)">Next</button>
+    <button onclick="window.print()">Print / Save PDF</button>
+    <a class="btn" href="./index.html">Live Workbench</a>
   </div>
-<script>
-  const slides = Array.from(document.querySelectorAll('.slide'));
-  let idx = 0;
-  function render() {
-    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
-    document.getElementById('counter').textContent = `Slide ${idx + 1} / ${slides.length}`;
-  }
-  function go(d) { idx = Math.max(0, Math.min(slides.length - 1, idx + d)); render(); }
-  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') go(1); if (e.key === 'ArrowLeft') go(-1); });
-</script>
+  <script>
+    const s = [...document.querySelectorAll('.slide')]; let i = 0;
+    const go = d => { i = Math.max(0, Math.min(s.length - 1, i + d)); s.forEach((el, idx) => el.classList.toggle('active', idx === i)); document.getElementById('cnt').textContent = `${i + 1} / ${s.length}`; };
+    addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  </script>
 </body>
 </html>
