@@ -1,0 +1,11 @@
+{
+  "name": "stellar-orbit-escrow",
+  "version": "1.0.0",
+  "description": "Programmable milestone escrow & dispute vault for Stellar Soroban",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "KRISHNA-MANOHAR123",
+  "license": "MIT"
+}
