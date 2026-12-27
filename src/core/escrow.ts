@@ -1,9 +1,10 @@
 export type EscrowState = 'FUNDED' | 'SUBMITTED' | 'RELEASED' | 'DISPUTED' | 'REFUNDED';
 
-export interface Milestone {
+export interface EscrowVaultModel {
   id: string;
   title: string;
   amountUsdc: number;
+  timelockTs: number;
   state: EscrowState;
   deliverableHash: string | null;
 }
@@ -22,4 +23,8 @@ export function canTransition(current: EscrowState, action: 'submit' | 'release'
   if (action === 'refund_timelock') return current === 'FUNDED';
   if (action === 'resolve') return current === 'DISPUTED';
   return false;
+}
+
+export function isTimelockExpired(nowSec: number, timelockTs: number): boolean {
+  return nowSec >= timelockTs;
 }

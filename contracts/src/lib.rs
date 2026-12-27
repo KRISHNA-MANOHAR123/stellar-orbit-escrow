@@ -40,7 +40,6 @@ impl OrbitEscrow {
         amount: i128,
         timelock_ts: u64,
     ) {
-        // Prevent re-initializing or overwriting an existing vault
         assert!(!env.storage().instance().has(&KEY), "vault already initialized");
         sponsor.require_auth();
         assert!(amount > 0, "amount must be positive");
@@ -57,7 +56,6 @@ impl OrbitEscrow {
             deliverable_hash: None,
             state: EscrowState::Funded,
         };
-        // State written before external token transfer
         env.storage().instance().set(&KEY, &vault);
         client.transfer(&sponsor, &env.current_contract_address(), &amount);
     }
@@ -76,7 +74,6 @@ impl OrbitEscrow {
         vault.sponsor.require_auth();
         assert!(vault.state == EscrowState::Submitted, "deliverable required");
         let client = token::Client::new(&env, &vault.token);
-        // State updated BEFORE token transfer
         vault.state = EscrowState::Released;
         env.storage().instance().set(&KEY, &vault);
         client.transfer(&env.current_contract_address(), &vault.builder, &vault.amount);
@@ -126,32 +123,110 @@ impl OrbitEscrow {
 #[cfg(test)]
 mod test {
     use super::*;
-    use soroban_sdk::testutils::Address as _;
-    use soroban_sdk::{Env};
+    use soroban_sdk::testutils::{Address as _, Ledger as _};
+    use soroban_sdk::Env;
+
+    fn setup<'a>(env: &'a Env) -> (OrbitEscrowClient<'a>, Address, Address, Address, Address, token::Client<'a>) {
+        env.mock_all_auths();
+        let cid = env.register_contract(None, OrbitEscrow);
+        let client = OrbitEscrowClient::new(env, &cid);
+        let admin = Address::generate(env);
+        let tok_addr = env.register_stellar_asset_contract_v2(admin).address();
+        let sac = token::StellarAssetClient::new(env, &tok_addr);
+        let tok = token::Client::new(env, &tok_addr);
+        let sponsor = Address::generate(env);
+        let builder = Address::generate(env);
+        let arbiter = Address::generate(env);
+        sac.mint(&sponsor, &10_000);
+        (client, tok_addr, sponsor, builder, arbiter, tok)
+    }
 
     #[test]
-    fn test_happy_path_escrow() {
+    fn happy_path_fund_submit_approve() {
         let env = Env::default();
-        env.mock_all_auths();
-        let contract_id = env.register_contract(None, OrbitEscrow);
-        let client = OrbitEscrowClient::new(&env, &contract_id);
-        let token_admin = Address::generate(&env);
-        let token_addr = env.register_stellar_asset_contract_v2(token_admin).address();
-        let sac = token::StellarAssetClient::new(&env, &token_addr);
-        let tok = token::Client::new(&env, &token_addr);
+        let (c, tok_addr, s, b, a, tok) = setup(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        c.submit_deliverable(&BytesN::from_array(&env, &[7u8; 32]));
+        c.approve_release();
+        assert_eq!(tok.balance(&b), 10_000);
+    }
 
-        let sponsor = Address::generate(&env);
-        let builder = Address::generate(&env);
-        let arbiter = Address::generate(&env);
-        sac.mint(&sponsor, &10_000);
+    #[test]
+    fn refund_after_timelock_succeeds() {
+        let env = Env::default();
+        let (c, tok_addr, s, b, a, tok) = setup(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        env.ledger().set_timestamp(1_001);
+        c.claim_refund_after_timelock();
+        assert_eq!(tok.balance(&s), 10_000);
+    }
 
-        client.init_escrow(&sponsor, &builder, &arbiter, &token_addr, &10_000, &1_000);
-        assert_eq!(tok.balance(&contract_id), 10_000);
+    #[test]
+    #[should_panic(expected = "timelock active")]
+    fn refund_before_timelock_fails() {
+        let env = Env::default();
+        let (c, tok_addr, s, b, a, _) = setup(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        c.claim_refund_after_timelock();
+    }
 
-        let digest = BytesN::from_array(&env, &[7u8; 32]);
-        client.submit_deliverable(&digest);
-        client.approve_release();
-        assert_eq!(tok.balance(&builder), 10_000);
-        assert_eq!(tok.balance(&contract_id), 0);
+    #[test]
+    fn dispute_resolved_to_builder_with_fee() {
+        let env = Env::default();
+        let (c, tok_addr, s, b, a, tok) = setup(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        c.raise_dispute(&s);
+        c.resolve_dispute(&100, &false);
+        assert_eq!(tok.balance(&a), 100);
+        assert_eq!(tok.balance(&b), 9_900);
+    }
+
+    #[test]
+    fn dispute_resolved_to_sponsor() {
+        let env = Env::default();
+        let (c, tok_addr, s, b, a, tok) = setup(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        c.raise_dispute(&b);
+        c.resolve_dispute(&200, &true);
+        assert_eq!(tok.balance(&a), 200);
+        assert_eq!(tok.balance(&s), 9_800);
+    }
+
+    #[test]
+    #[should_panic(expected = "fee cap 500 bps")]
+    fn arbiter_fee_above_500_bps_rejected() {
+        let env = Env::default();
+        let (c, tok_addr, s, b, a, _) = setup(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        c.raise_dispute(&s);
+        c.resolve_dispute(&501, &false);
+    }
+
+    #[test]
+    #[should_panic(expected = "unauthorized")]
+    fn unauthorized_dispute_caller_rejected() {
+        let env = Env::default();
+        let (c, tok_addr, s, b, a, _) = setup(&env);
+        let stranger = Address::generate(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        c.raise_dispute(&stranger);
+    }
+
+    #[test]
+    #[should_panic(expected = "vault already initialized")]
+    fn reinitialization_rejected() {
+        let env = Env::default();
+        let (c, tok_addr, s, b, a, _) = setup(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        c.init_escrow(&s, &b, &a, &tok_addr, &5_000, &2_000);
+    }
+
+    #[test]
+    #[should_panic(expected = "deliverable required")]
+    fn approve_before_submit_rejected() {
+        let env = Env::default();
+        let (c, tok_addr, s, b, a, _) = setup(&env);
+        c.init_escrow(&s, &b, &a, &tok_addr, &10_000, &1_000);
+        c.approve_release();
     }
 }

@@ -1,74 +1,74 @@
 import React, { useState } from 'react';
-import { canTransition, computeDisputeSplit, EscrowState, Milestone } from './core/escrow';
+import { canTransition, computeDisputeSplit, EscrowState, EscrowVaultModel } from './core/escrow';
 
 type Role = 'sponsor' | 'builder' | 'arbiter';
 
-async function fileSha256(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  const digest = await crypto.subtle.digest('SHA-256', buf);
+async function sha256Bytes(bytes: BufferSource): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-const INITIAL_MILESTONES: Milestone[] = [
-  { id: 'M1', title: 'Architecture & Security Review', amountUsdc: 4000, state: 'FUNDED', deliverableHash: null },
-  { id: 'M2', title: 'Soroban Contract & Unit Tests', amountUsdc: 8000, state: 'FUNDED', deliverableHash: null }
-];
+const INITIAL_VAULT: EscrowVaultModel = {
+  id: 'VAULT-01',
+  title: 'Single-Vault Soroban Escrow (one vault per deployment)',
+  amountUsdc: 10000,
+  timelockTs: Math.floor(Date.now() / 1000) + 14 * 86400,
+  state: 'FUNDED',
+  deliverableHash: null
+};
 
 export default function App() {
   const [role, setRole] = useState<Role>('sponsor');
-  const [milestones, setMilestones] = useState<Milestone[]>(INITIAL_MILESTONES);
-  const [selectedId, setSelectedId] = useState('M1');
+  const [vault, setVault] = useState<EscrowVaultModel>(INITIAL_VAULT);
   const [feeBps, setFeeBps] = useState(100);
   const [verifyHash, setVerifyHash] = useState('');
   const [contractId, setContractId] = useState('');
-  const [log, setLog] = useState<string[]>(['Simulation sandbox active — no Testnet contract deployed yet.']);
+  const [log, setLog] = useState<string[]>(['Simulation sandbox active — deploy contracts/src/lib.rs to Stellar Testnet to link live receipts.']);
 
   const walletAvailable = typeof window !== 'undefined' && 'freighter' in window;
-  const active = milestones.find(m => m.id === selectedId) || milestones[0];
-  const split = computeDisputeSplit(active.amountUsdc, feeBps);
-  const hashMatch = Boolean(active.deliverableHash && verifyHash && active.deliverableHash === verifyHash);
+  const split = computeDisputeSplit(vault.amountUsdc, feeBps);
+  const hashMatch = Boolean(vault.deliverableHash && verifyHash && vault.deliverableHash === verifyHash);
 
   function append(msg: string) {
     setLog(l => [`[${new Date().toLocaleTimeString()}] ${msg}`, ...l]);
   }
 
   function updateState(next: EscrowState, msg: string, hash?: string | null) {
-    setMilestones(ms => ms.map(m => m.id === active.id ? { ...m, state: next, deliverableHash: hash !== undefined ? hash : m.deliverableHash } : m));
-    append(`[Simulation] ${active.id}: ${msg}`);
+    setVault(v => ({ ...v, state: next, deliverableHash: hash !== undefined ? hash : v.deliverableHash }));
+    append(`[Simulation] ${msg}`);
   }
 
   async function onCommit(file?: File) {
-    if (!file || !canTransition(active.state, 'submit')) return;
-    const h = await fileSha256(file);
+    if (!file || !canTransition(vault.state, 'submit')) return;
+    const h = await sha256Bytes(await file.arrayBuffer());
     updateState('SUBMITTED', `submit_deliverable(${h.slice(0, 12)}…) committed for ${file.name}`, h);
   }
 
   async function onVerify(file?: File) {
     if (!file) return;
-    const h = await fileSha256(file);
+    const h = await sha256Bytes(await file.arrayBuffer());
     setVerifyHash(h);
-    append(h === active.deliverableHash ? `[Local Check] SHA-256 matched byte-for-byte` : `[Local Check] SHA-256 MISMATCH`);
+    append(h === vault.deliverableHash ? `[Local Check] SHA-256 matched byte-for-byte` : `[Local Check] SHA-256 MISMATCH`);
   }
 
-  function runGuidedDemo() {
-    const fakeDemoHash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-    setSelectedId('M1');
+  async function runGuidedDemo() {
+    const demoDigest = await sha256Bytes(new TextEncoder().encode('OrbitEscrow Demo Deliverable v1'));
     setRole('sponsor');
-    setVerifyHash(fakeDemoHash);
-    setMilestones(ms => ms.map(m => m.id === 'M1' ? { ...m, state: 'SUBMITTED', deliverableHash: fakeDemoHash } : m));
-    append('[Guided Demo] Loaded empty-file SHA-256 example commitment on M1 — ready for Sponsor release or Dispute.');
+    setVerifyHash(demoDigest);
+    setVault(v => ({ ...v, state: 'SUBMITTED', deliverableHash: demoDigest }));
+    append(`[Guided Demo] Computed SHA-256("OrbitEscrow Demo Deliverable v1") = ${demoDigest.slice(0, 14)}… — ready for Sponsor release or Dispute.`);
   }
 
   return (
     <div className="shell">
       <header className="topbar">
         <div>
-          <div className="eyebrow">Orbital Vault Ledger · Stellar Soroban (Simulation Sandbox)</div>
+          <div className="eyebrow">Orbital Vault Ledger · Single-Vault Soroban Escrow (Simulation Mode)</div>
           <h1 className="display-title">OrbitEscrow</h1>
-          <p className="subtitle">Multi-milestone Soroban escrow workbench with local SHA-256 deliverable verification, 14-day timelock guard, and dispute-only arbiter fees.</p>
+          <p className="subtitle">One programmable escrow vault per deployment with local SHA-256 deliverable verification, 14-day timelock guard, and dispute-only arbiter fees.</p>
         </div>
         <div className="actions">
-          <span className="tag warn">{contractId ? 'Testnet Configured' : 'Simulation — Not Deployed'}</span>
+          <span className="tag warn">{contractId ? 'Contract ID Linked' : 'Simulation — Not Deployed'}</span>
           <span className={`tag ${walletAvailable ? 'pass' : 'warn'}`}>{walletAvailable ? 'Freighter Detected' : 'No Wallet Extension'}</span>
           <button onClick={runGuidedDemo}>60s Guided Demo</button>
           <a className="btn" href="./3d.html">3D View</a>
@@ -77,11 +77,8 @@ export default function App() {
       </header>
 
       <div className="panel" style={{ marginBottom: 16 }}>
-        <div className="panel-head">
-          <span className="panel-title">Testnet Contract Configuration (No Fake IDs)</span>
-          <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>Deploy contracts/src/lib.rs to Stellar Testnet to link live receipts</span>
-        </div>
-        <input type="text" placeholder="Paste your deployed Soroban Testnet Contract ID (C...) — leave blank for honest simulation mode" value={contractId} onChange={e => setContractId(e.target.value.trim())} />
+        <div className="panel-head"><span className="panel-title">Stellar Testnet Contract ID (No Fake IDs)</span></div>
+        <input type="text" placeholder="Paste deployed Soroban Testnet Contract ID (C...) — leave blank for Simulation mode" value={contractId} onChange={e => setContractId(e.target.value.trim())} />
         {contractId.startsWith('C') && contractId.length >= 50 && (
           <div className="mono" style={{ fontSize: 12, marginTop: 8 }}>
             <a style={{ color: 'var(--accent)', textDecoration: 'none' }} href={`https://stellar.expert/explorer/testnet/contract/${encodeURIComponent(contractId)}`} target="_blank" rel="noreferrer">View on Stellar Expert Testnet →</a>
@@ -98,16 +95,6 @@ export default function App() {
                 <button key={r} className={role === r ? 'primary' : ''} onClick={() => setRole(r)}>{r}</button>
               ))}
             </div>
-            <div className="panel-head"><span className="panel-title">Milestones</span></div>
-            {milestones.map(m => (
-              <button key={m.id} style={{ width: '100%', textAlign: 'left', marginBottom: 6, borderColor: m.id === active.id ? 'var(--accent)' : 'var(--border)' }} onClick={() => { setSelectedId(m.id); setVerifyHash(''); }}>
-                <div className="mono">{m.id} · ${m.amountUsdc.toLocaleString()} · {m.state}</div>
-                <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'none', marginTop: 2 }}>{m.title}</div>
-              </button>
-            ))}
-          </div>
-
-          <div className="panel">
             <div className="panel-head"><span className="panel-title">Dispute Fee Calculator</span></div>
             <label className="field">Arbiter Fee (Dispute Only) <span className="val">{(feeBps / 100).toFixed(2)}%</span></label>
             <input type="range" min={0} max={500} step={25} value={feeBps} onChange={e => setFeeBps(+e.target.value)} />
@@ -122,21 +109,20 @@ export default function App() {
         <main>
           <div className="panel">
             <div className="panel-head">
-              <span className="panel-title">{active.id}: {active.title} — {active.state}</span>
-              <span className={`tag ${active.state === 'DISPUTED' ? 'fail' : active.state === 'RELEASED' ? 'pass' : 'warn'}`}>{active.state}</span>
+              <span className="panel-title">{vault.id}: ${vault.amountUsdc.toLocaleString()} USDC — {vault.state}</span>
+              <span className={`tag ${vault.state === 'DISPUTED' ? 'fail' : vault.state === 'RELEASED' ? 'pass' : 'warn'}`}>{vault.state}</span>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-              <button className="primary" disabled={role !== 'sponsor' || !canTransition(active.state, 'release')} onClick={() => updateState('RELEASED', `approve_release() — $${active.amountUsdc.toLocaleString()} (0% fee)`)}>Approve & Release</button>
-              <button disabled={!canTransition(active.state, 'dispute') || role === 'arbiter'} onClick={() => updateState('DISPUTED', `raise_dispute() by ${role}`)}>Raise Dispute</button>
-              <button disabled={role !== 'arbiter' || !canTransition(active.state, 'resolve')} onClick={() => updateState('REFUNDED', `resolve_dispute(${feeBps} bps) — Refunded net $${split.netRecipient}`)}>Arbiter Refund Sponsor</button>
-              <button disabled={role !== 'sponsor' || !canTransition(active.state, 'refund_timelock')} onClick={() => updateState('REFUNDED', `claim_refund_after_timelock() simulated`)}>Timelock Refund</button>
+              <button className="primary" disabled={role !== 'sponsor' || !canTransition(vault.state, 'release')} onClick={() => updateState('RELEASED', `approve_release() — $${vault.amountUsdc.toLocaleString()} (0% fee)`)}>Approve & Release</button>
+              <button disabled={!canTransition(vault.state, 'dispute') || role === 'arbiter'} onClick={() => updateState('DISPUTED', `raise_dispute() by ${role}`)}>Raise Dispute</button>
+              <button disabled={role !== 'arbiter' || !canTransition(vault.state, 'resolve')} onClick={() => updateState('REFUNDED', `resolve_dispute(${feeBps} bps) — Refunded net $${split.netRecipient}`)}>Arbiter Refund Sponsor</button>
+              <button disabled={role !== 'sponsor' || !canTransition(vault.state, 'refund_timelock')} onClick={() => updateState('REFUNDED', `claim_refund_after_timelock() simulated`)}>Timelock Refund</button>
             </div>
-
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
               <div>
                 <label className="field">Builder: Commit Deliverable File (SHA-256)</label>
-                <input type="file" disabled={role !== 'builder' || !canTransition(active.state, 'submit')} onChange={e => onCommit(e.target.files?.[0])} />
-                <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6, wordBreak: 'break-all' }}>{active.deliverableHash || 'No digest committed yet'}</div>
+                <input type="file" disabled={role !== 'builder' || !canTransition(vault.state, 'submit')} onChange={e => onCommit(e.target.files?.[0])} />
+                <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6, wordBreak: 'break-all' }}>{vault.deliverableHash || 'No digest committed yet'}</div>
               </div>
               <div>
                 <label className="field">Sponsor / Arbiter: Verify File Locally</label>
