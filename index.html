@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrbitEscrow — Stellar Soroban</title>
+<style>
+  :root{--bg:#070d19;--panel:#0e172a;--border:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);padding:28px;max-width:1180px;margin:auto;}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:24px;}
+  .sub{color:var(--muted);font-size:14px;margin-top:4px;}
+  a.btn,button{background:#16233a;color:#fff;border:1px solid var(--border);padding:9px 16px;border-radius:10px;text-decoration:none;cursor:pointer;font-weight:600;font-size:13px;}
+  button.primary{background:var(--accent);color:#041522;border:none;}
+  button.warn{background:#f59e0b;color:#111;border:none;}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media(max-width:860px){.grid{grid-template-columns:1fr;}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;}
+  .steps{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;}
+  .step{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;background:#1e293b;color:#94a3b8;}
+  .step.active{background:var(--accent);color:#041522;}
+  .step.done{background:#10b981;color:#04120c;}
+  .log{list-style:none;display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;font-size:13px;color:#cbd5e1;margin-top:12px;}
+  .log li{background:#091224;padding:10px 12px;border-radius:8px;border-left:3px solid var(--accent);}
+  pre{background:#091224;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12px;color:#7dd3fc;overflow:auto;}
+  input,select{background:#091224;border:1px solid var(--border);color:#fff;padding:8px 10px;border-radius:8px;width:100%;margin-top:6px;}
+  label{display:block;font-size:12px;color:var(--muted);margin-top:12px;}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>OrbitEscrow</h1><div class="sub">Programmable Milestone Escrow Workbench · Stellar Hacks: Full Orbit (Soroban)</div></div>
+  <div style="display:flex;gap:10px;"><a class="btn" href="./presentation.html">View Pitch Deck</a></div>
+</header>
+<div class="grid">
+  <div>
+    <div class="card">
+      <h3>Create / Configure Vault</h3>
+      <label>Milestone Title</label><input id="title" value="Soroban Liquidity Adapter Audit">
+      <label>Locked Amount (USDC)</label><input id="amount" type="number" value="12000">
+      <label>Sponsor Wallet</label><input id="sponsor" value="GSPONSOR...X4Q9">
+      <label>Builder Wallet</label><input id="builder" value="GBUILDER...M8L2">
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+        <button class="primary" onclick="act('init')">Fund Vault</button>
+        <button onclick="act('submit')" id="btnSubmit">Builder Submit Work</button>
+        <button class="primary" onclick="act('release')" id="btnRelease">Sponsor Approve & Release</button>
+        <button class="warn" onclick="act('dispute')" id="btnDispute">Open Dispute</button>
+        <button onclick="act('refund')" id="btnRefund">Arbiter Refund</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Ledger Audit Trail</h3>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h3>Contract State Machine</h3>
+      <div class="steps" id="steps"></div>
+      <div id="summary" style="color:#cbd5e1;font-size:14px;line-height:1.6;"></div>
+    </div>
+    <div class="card">
+      <h3>Soroban Invocation Payload (XDR Preview)</h3>
+      <pre id="xdr"></pre>
+    </div>
+  </div>
+</div>
+<script>
+let state='FUNDED', logs=['[Ledger #54120911] Vault initialized & locked 12,000 USDC'];
+function render(){
+  const order=['FUNDED','SUBMITTED','RELEASED','DISPUTED','REFUNDED'];
+  document.getElementById('steps').innerHTML=order.map(s=>`<span class="step ${s===state?'active':''}">${s}</span>`).join('');
+  document.getElementById('btnSubmit').disabled = state!=='FUNDED';
+  document.getElementById('btnRelease').disabled = state!=='SUBMITTED';
+  document.getElementById('btnDispute').disabled = !(state==='FUNDED'||state==='SUBMITTED');
+  document.getElementById('btnRefund').disabled = state!=='DISPUTED';
+  const amt=document.getElementById('amount').value;
+  const t=document.getElementById('title').value;
+  document.getElementById('summary').innerHTML=`<strong>Vault:</strong> ${t}<br><strong>Amount:</strong> ${Number(amt).toLocaleString()} USDC · <strong>State:</strong> ${state}<br><strong>Est. Finality:</strong> ~5s · <strong>Fee:</strong> 0.00001 XLM · <strong>Timelock Auto-Refund:</strong> 14d remaining<br><strong>Deliverable Integrity:</strong> SHA-256 hash verified · <strong>Split-Arbiter Fee:</strong> 1.0% on dispute only`;
+  document.getElementById('log').innerHTML=logs.slice().reverse().map(l=>`<li>${l}</li>`).join('');
+  document.getElementById('xdr').textContent=JSON.stringify({
+    contract:'CCORBITESCROW7V4SOROBAN...',
+    method:state==='FUNDED'?'init':state==='SUBMITTED'?'submit_work':state==='RELEASED'?'release':state==='DISPUTED'?'dispute':'resolve_refund',
+    networkPassphrase:'Test SDF Network ; September 2015',
+    args:{amount_stroops:Number(amt)*1e7,sponsor:document.getElementById('sponsor').value,builder:document.getElementById('builder').value}
+  },null,2);
+}
+function act(kind){
+  const blk=54120911+logs.length*3;
+  if(kind==='init'){state='FUNDED';logs.push(`[Ledger #${blk}] init() -> Locked ${document.getElementById('amount').value} USDC in Soroban vault`);}
+  if(kind==='submit'){state='SUBMITTED';logs.push(`[Ledger #${blk}] submit_work() -> Deliverable SHA-256 hash recorded`);}
+  if(kind==='release'){state='RELEASED';logs.push(`[Ledger #${blk}] release() -> Released ${document.getElementById('amount').value} USDC to builder`);}
+  if(kind==='dispute'){state='DISPUTED';logs.push(`[Ledger #${blk}] dispute() -> Vault frozen pending arbiter review`);}
+  if(kind==='refund'){state='REFUNDED';logs.push(`[Ledger #${blk}] resolve_refund() -> Arbiter returned funds to sponsor`);}
+  render();
+}
+render();
+</script>
+</body>
+</html>
