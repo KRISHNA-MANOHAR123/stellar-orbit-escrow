@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrbitEscrow — Presentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0a0d10; --panel:#10151b; --border:#212a33; --text:#ebe8e1; --muted:#85919e; --accent:#5b9499; --warn:#c29552; --crimson:#b55858; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:'Satoshi',system-ui,sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+    .deck { width:100%; max-width:1080px; aspect-ratio:16/9; }
+    .slide { display:none; width:100%; height:100%; background:var(--panel); border:1px solid var(--border); padding:52px 60px; flex-direction:column; justify-content:space-between; }
+    .slide.active { display:flex; }
+    .meta { display:flex; justify-content:space-between; font-family:'Bricolage Grotesque',sans-serif; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-variant-numeric:tabular-nums; }
+    h1 { font-family:'Instrument Serif',Georgia,serif; font-weight:400; font-size:clamp(38px,5vw,64px); line-height:1.02; letter-spacing:-0.015em; margin-top:12px; color:var(--text); }
+    .body { display:grid; grid-template-columns:1.35fr 0.85fr; gap:40px; align-items:center; margin:auto 0; }
+    ul { list-style:none; display:flex; flex-direction:column; gap:14px; font-size:18px; line-height:1.45; color:var(--text); }
+    li { padding-left:20px; position:relative; }
+    li::before { content:'—'; position:absolute; left:0; color:var(--muted); }
+    .note { border-left:2px solid var(--accent); padding:18px 22px; background:var(--bg); border-top:1px solid var(--border); border-right:1px solid var(--border); border-bottom:1px solid var(--border); font-size:15px; line-height:1.55; color:var(--muted); }
+    .note strong { color:var(--text); }
+    .foot { display:flex; justify-content:space-between; font-family:'Bricolage Grotesque',sans-serif; font-size:12px; color:var(--muted); border-top:1px solid var(--border); padding-top:14px; }
+    .bar { margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; }
+    button, a.btn { background:var(--panel); color:var(--text); border:1px solid var(--border); padding:9px 16px; font-family:'Bricolage Grotesque',sans-serif; font-size:12px; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; text-decoration:none; }
+    button:hover, a.btn:hover { border-color:var(--accent); color:var(--accent); }
+    @media print {
+      body { padding:0; background:var(--bg); }
+      .bar { display:none; }
+      .deck { max-width:none; aspect-ratio:auto; }
+      .slide { display:flex !important; page-break-after:always; height:100vh; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="deck">
+  <section class="slide active">
+    <div class="meta"><span>01 · OVERVIEW</span><span class="num">01 / 04</span></div>
+    <h1>OrbitEscrow on Soroban</h1>
+    <div class="body">
+      <ul><li>Programmable milestone escrow & deliverable-proof vault</li><li>Stellar Hacks: Full Orbit (DoraHacks)</li><li>Rust smart contract + React/TS workbench</li></ul>
+      <div class="note"><strong>Promise:</strong> Zero-fee happy-path releases backed by SHA-256 proofs.</div>
+    </div>
+    <div class="foot"><span>OrbitEscrow · Orbital Vault Ledger</span><span>Stellar Hacks: Full Orbit (DoraHacks)</span></div>
+  </section>
+  <section class="slide">
+    <div class="meta"><span>02 · PROOF ENGINE</span><span class="num">02 / 04</span></div>
+    <h1>Local SHA-256 Verification</h1>
+    <div class="body">
+      <ul><li>Builder commits deliverable hash on-chain</li><li>Sponsor drops received file locally in browser</li><li>Byte-for-byte match gate before releasing funds</li></ul>
+      <div class="note"><strong>Privacy:</strong> Files never leave the user's browser.</div>
+    </div>
+    <div class="foot"><span>OrbitEscrow · Orbital Vault Ledger</span><span>Stellar Hacks: Full Orbit (DoraHacks)</span></div>
+  </section>
+  <section class="slide">
+    <div class="meta"><span>03 · ECONOMICS</span><span class="num">03 / 04</span></div>
+    <h1>Delegated Dispute Vault</h1>
+    <div class="body">
+      <ul><li>0% fee on normal milestone approvals</li><li>1.0% (100 bps) fee only if arbiter resolves dispute</li><li>14-day timelock auto-refund guard for stalled vaults</li></ul>
+      <div class="note"><strong>Safety:</strong> Checked arithmetic & state-before-transfer pattern.</div>
+    </div>
+    <div class="foot"><span>OrbitEscrow · Orbital Vault Ledger</span><span>Stellar Hacks: Full Orbit (DoraHacks)</span></div>
+  </section>
+  <section class="slide">
+    <div class="meta"><span>04 · DEPLOYMENT</span><span class="num">04 / 04</span></div>
+    <h1>Testnet Ready</h1>
+    <div class="body">
+      <ul><li><code>stellar contract build</code> & Testnet deploy guide in README</li><li>Freighter signing with honest read-only sandbox fallback</li><li>Clickable Stellar Expert links + decoded XDR viewer</li></ul>
+      <div class="note"><strong>Contract:</strong> <code>contracts/orbit_escrow.rs</code></div>
+    </div>
+    <div class="foot"><span>OrbitEscrow · Orbital Vault Ledger</span><span>Stellar Hacks: Full Orbit (DoraHacks)</span></div>
+  </section></div>
+  <div class="bar">
+    <button onclick="go(-1)">Prev</button>
+    <span id="cnt" style="font-family:'Bricolage Grotesque',sans-serif;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;">1 / 4</span>
+    <button onclick="go(1)">Next</button>
+    <button onclick="window.print()">Print / Save PDF</button>
+    <a class="btn" href="./index.html">Live Workbench</a>
+  </div>
+  <script>
+    const s = [...document.querySelectorAll('.slide')]; let i = 0;
+    const go = d => { i = Math.max(0, Math.min(s.length - 1, i + d)); s.forEach((el, idx) => el.classList.toggle('active', idx === i)); document.getElementById('cnt').textContent = `${i + 1} / ${s.length}`; };
+    addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  </script>
+</body>
+</html>
