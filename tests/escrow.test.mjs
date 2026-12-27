@@ -1,21 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { canTransition, computeDisputeSplit } from '../src/core/escrow.ts';
 
-function computeDisputeSplit(amount, arbiterFeeBps = 100) {
-  const safeBps = Math.max(0, Math.min(500, arbiterFeeBps));
-  const fee = Math.round((amount * safeBps) / 10000 * 100) / 100;
-  return { fee, netRecipient: Math.round((amount - fee) * 100) / 100, bps: safeBps };
-}
-
-test('dispute arbiter fee math and conservation', () => {
-  const r = computeDisputeSplit(12000, 100);
-  assert.equal(r.fee, 120);
-  assert.equal(r.netRecipient, 11880);
-  assert.equal(r.fee + r.netRecipient, 12000);
+test('computeDisputeSplit caps arbiter fee at 500 bps', () => {
+  const s = computeDisputeSplit(10000, 999);
+  assert.equal(s.bps, 500);
+  assert.equal(s.fee, 500);
+  assert.equal(s.netRecipient, 9500);
 });
 
-test('arbiter fee capped at 500 bps (5%)', () => {
-  const r = computeDisputeSplit(1000, 900);
-  assert.equal(r.bps, 500);
-  assert.equal(r.fee, 50);
+test('canTransition blocks release before submission', () => {
+  assert.equal(canTransition('FUNDED', 'release'), false);
+  assert.equal(canTransition('SUBMITTED', 'release'), true);
 });
